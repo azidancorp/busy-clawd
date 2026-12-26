@@ -1,6 +1,6 @@
 import type { Shell } from '../types'
 import { during, him, isIn, mug } from './idles'
-import { BLUE, body, CLAY, clicked, ease, edge, eyes, GOLD, GRAY, HAND, hand, INK, LINE, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
+import { BLUE, body, CLAY, clicked, ease, edge, eyes, GOLD, GRAY, HAND, hand, hatOn, INK, LINE, miniGap, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
 import type { Look, Part } from './pixels'
 
 /**
@@ -165,9 +165,8 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
   if (u < 11) r(13 + nudge + (isReaching ? 1 : 0), isReaching ? 38 : 41, 2, 2, HAND)
   // At its laptop, and then at him.
   const ex = u < 11 ? 1 : 0
-  ;[3, 10].forEach(q => (shrug > 0.5 || isBlinking ? r(q + ex - (ex > 0 ? 1 : 0) + nudge, top + 3, 2, 1, INK) : r(q + ex + nudge, top + 2, 1, 2, INK)))
-  r(5 + nudge, top - 4, 4, 2, hat)
-  r(3 + nudge, top - 2, 8, 2, hat)
+  ;[3, 3 + miniGap()].forEach(q => (shrug > 0.5 || isBlinking ? r(q + ex - (ex > 0 ? 1 : 0) + nudge, top + 3, 2, 1, INK) : r(q + ex + nudge, top + 2, 1, 2, INK)))
+  hatOn(1 + nudge, top, hat)
 }
 /** In a narrow window it is only a picture on his screen, and there the call drops. */
 export const callDrops = (x: number, y: number, w: number, h: number, hasFailed: boolean): void => {
@@ -182,13 +181,24 @@ export const showsEnd = (how: Shell): number => (how === 'stopped' ? 6 : 11)
 /** The little terminal he left on: how long it has been, how far down it is, and how long ago its last command ended, and how. */
 export type LeftOn = { t: number; drop: number; over?: number | undefined; how: Shell }
 export const leftOn = ({ t, drop, over, how }: LeftOn): void => {
-  const { drop: his } = paint
+  const { drop: his, isCoarse } = paint
   paint.drop = drop
-  r(63, 23, 21, 17, GRAY)
-  r(64, 24, 19, 15, BLACK)
+  // Drawn coarsely its edge and its lines have to be twice as thick, so there are fewer of them.
+  if (isCoarse) r(62, 22, 22, 18, GRAY)
+  else r(63, 23, 21, 17, GRAY)
+  if (isCoarse) r(64, 24, 18, 14, BLACK)
+  else r(64, 24, 19, 15, BLACK)
   r(71, 40, 5, 5, GRAY)
   r(67, 45, 13, 3, PALE)
-  if (over === undefined) {
+  if (over === undefined && isCoarse) {
+    r(66, 26, 2, 2, TERM_GREEN)
+    r(70, 26, 8, 2, PAPER)
+    const last = Math.floor(t / 13)
+    times(2, j => {
+      const long = pick([12, 7, 10, 14, 6, 11, 8], last + j)
+      r(66, 30 + j * 4, j === 1 ? Math.min(long, (t % 13) * 1.6) : long, 2, (last + j) % 4 === 0 ? GOLD : TERM_GRAY)
+    })
+  } else if (over === undefined) {
     r(66, 26, 1, 1, TERM_GREEN)
     r(67, 27, 1, 1, TERM_GREEN)
     r(66, 28, 1, 1, TERM_GREEN)

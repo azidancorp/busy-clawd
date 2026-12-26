@@ -38,9 +38,9 @@ type Window = { left: number; top: number; right: number; bottom: number }
  * it has slipped behind the message box, which hides what is below its edge. `isBlinking` shuts eyes that are open.
  * `window` is all that shows of it for now, if not everything. `into` is how much he is still in the middle of
  * passing the time: 1 while he is, falling to 0 as he puts it away. `lean` is how far he leans toward his screen, off his
- * feet, and `shrug` how far his arms are up.
+ * feet, and `shrug` how far his arms are up. `isCoarse` is for a drawing with no room for anything finer than his pixels.
  */
-export const paint: { parts: Part[]; origin: number; drop: number; isBlinking: boolean; window?: Window | undefined; into: number; lean: number; shrug: number } = {
+export const paint: { parts: Part[]; origin: number; drop: number; isBlinking: boolean; window?: Window | undefined; into: number; lean: number; shrug: number; isCoarse: boolean } = {
   parts: [],
   origin: LEFT,
   drop: 0,
@@ -48,6 +48,7 @@ export const paint: { parts: Part[]; origin: number; drop: number; isBlinking: b
   into: 1,
   lean: 0,
   shrug: 0,
+  isCoarse: false,
 }
 /**
  * Set by `clicks.ts` before a frame in which someone answers a click: each draws a face its own way, his or a helper's, and
@@ -87,7 +88,7 @@ export const r = (x: number, y: number, w: number, h: number, color: string): vo
   put(Math.round(x), Math.round(y), Math.round(w), Math.round(h), color)
 /** A thin edge around something white, or it is lost on a white background. There is none before the thing itself comes up. */
 export const edge = (x: number, y: number, w: number, h: number): void => {
-  if (y + half(paint.drop) < HEIGHT) put(x - 0.5, y - 0.5, w + 1, h + 1, LINE)
+  if (!paint.isCoarse && y + half(paint.drop) < HEIGHT) put(x - 0.5, y - 0.5, w + 1, h + 1, LINE)
 }
 export const times = (n: number, fn: (i: number) => void): void => {
   for (let i = 0; i < n; i++) fn(i)
@@ -108,6 +109,15 @@ export const stamp = (x: number, y: number, rows: readonly string[], inks: Reado
   rows.forEach((row, j) => {
     for (const run of row.matchAll(/([^.])\1*/g)) put(x + run.index / 2, y + j / 2, run[0].length / 2, 0.5, inks[run[1] ?? ''] ?? INK)
   })
+
+/** A helper's hat, on a head whose left end and top are here. Drawn coarsely it comes down over its ears, or there would be nothing left of it. */
+export const hatOn = (x: number, top: number, color: string): void => {
+  r(x + 4, top - 4, 4, 2, color)
+  if (paint.isCoarse) r(x, top - 2, 12, 4, color)
+  else r(x + 2, top - 2, 8, 2, color)
+}
+/** How far a helper's right eye is from its left. Drawn coarsely, it would otherwise be on the very edge of its face. */
+export const miniGap = (): number => (paint.isCoarse ? 6 : 7)
 
 // ---- Clawd's own pieces ----
 

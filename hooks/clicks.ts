@@ -3,7 +3,7 @@ import type { ClientPointerEvent } from 'claude-code'
 import { IDLES } from './idles'
 import { FRAMES_PER_TICK, hasMoment, timeOf, wake } from './motion'
 import type { Live } from './motion'
-import { CLAY, clicked, eyes, HAND, HEIGHT, INK, LINE, paint, put } from './pixels'
+import { CLAY, clicked, eyes, HAND, HEIGHT, INK, LINE, miniGap, paint, put } from './pixels'
 import { frame, HELPER_WIDTH, isScreenAct, PER_COLUMN, PER_ROW } from './scenes'
 import type { Idle, Part, Scene } from './scenes'
 
@@ -262,7 +262,7 @@ const drawMini = (hello: Hello, isStill: boolean): boolean => {
   const top = (paint.parts.findLast(isMiniBody)?.[1] ?? 0) - paint.drop
   const turn = isStill ? 0 : turnOf(hello)
   const smile = (from: number): void =>
-    [from, from + 7].forEach(q => {
+    [from, from + miniGap()].forEach(q => {
       put(q - 1, top + 3, 1, 1, INK)
       put(q, top + 2, 1, 1, INK)
       put(q + 1, top + 3, 1, 1, INK)
@@ -275,7 +275,7 @@ const drawMini = (hello: Hello, isStill: boolean): boolean => {
   // One that has just finished has its own smile.
   if (turn === 0 || letGo?.isAll === true) return false
   if (turn === 1) smile(3)
-  else [4, 11].forEach(q => put(half(q - turn), top + 2, 1, 2, INK))
+  else [4, 4 + miniGap()].forEach(q => put(half(q - turn), top + 2, 1, 2, INK))
 
   return true
 }

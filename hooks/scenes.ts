@@ -4,7 +4,7 @@ import type { LeftOn, Press } from './cases'
 import { IDLES, isIn } from './idles'
 import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from './mail'
 import type { Plane, Reading, Show, Staged } from './mail'
-import { BLUE, body, CLAY, clicked, ease, eyes, GOLD, GRAY, GREEN, hand, HAND, HEIGHT, HELPER_WIDTH, INK, keys, LEFT, legs, LINE, MINT, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
+import { BLUE, body, CLAY, clicked, ease, eyes, GOLD, GRAY, GREEN, hand, HAND, hatOn, HEIGHT, HELPER_WIDTH, INK, keys, LEFT, legs, LINE, miniGap, MINT, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
 import type { Look, Part } from './pixels'
 
 export { COMPUTERS, HEIGHT, HELPER_WIDTH, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './pixels'
@@ -166,7 +166,7 @@ const SCREENS: Record<ScreenAct, Screen> = {
 
     page(x, y, w, rows, first, short, (i, top) => {
       if (i === now) r(x + 1, top - 1, w - 2, 4, GOLD)
-      r(x + 2, top, pick([0.9, 1, 0.7, 0.95, 0.5, 1, 0.8], i) * (w - 5), 2, i === now ? INK : LINE)
+      if (i !== now || !paint.isCoarse) r(x + 2, top, pick([0.9, 1, 0.7, 0.95, 0.5, 1, 0.8], i) * (w - 5), 2, i === now ? INK : LINE)
     })
   },
   /** A browser: an address bar, then a page that loads, and scrolls on to more that loads. */
@@ -341,14 +341,16 @@ const thought = (x: number, y: number, t: number, size: number): void => {
     r(left + 2, top + 10 - tall, across - 4, tall, PALE)
   }
   if (size > 0.3) r(x + 24, top + 12, 3, 3, PALE)
-  if (size > 0) r(x + 22, top + 16, 2, 2, PALE)
+  // The smallest one would touch his head, drawn coarsely.
+  if (size > 0 && !paint.isCoarse) r(x + 22, top + 16, 2, 2, PALE)
   if (size >= 1) times(pick([1, 2, 3, 2], Math.floor(t / 8)), i => r(x + 11 + i * 5, top + 4, 3, 3, INK))
 }
 
 // ---- The five computers ----
 
 const monitor = (pose: Pose): void => {
-  r(61, 33, 6, 12, GRAY)
+  if (paint.isCoarse) r(60, 33, 8, 12, GRAY)
+  else r(61, 33, 6, 12, GRAY)
   r(46, 4, 36, 30, GRAY)
   pose.screen(48, 6, 32, 26)
   r(53, 44, 22, 4, PALE)
@@ -455,9 +457,12 @@ const AT_COMPUTER: readonly [Draw, ...Draw[]] = [
     body(10, 20 + down, 14)
     watch(15 + look, 24 + down, pose)
     r(6, 32, 32, 14, PALE)
-    put(20, 36, 4.5, 5.5, CLAY)
-    put(19.5, 36.5, 5.5, 4.5, CLAY)
-    stamp(20, 36.5, SPARK, { '#': PAPER })
+    if (paint.isCoarse) r(20, 36, 4, 4, CLAY)
+    else {
+      put(20, 36, 4.5, 5.5, CLAY)
+      put(19.5, 36.5, 5.5, 4.5, CLAY)
+      stamp(20, 36.5, SPARK, { '#': PAPER })
+    }
     r(2, 45, 40, 3, GRAY)
     hand(2 + lift * 0.8, (tap === 0 ? 38 : 41) - lift * 2.6 + (low?.[0] ?? 0))
     hand(38, (tap === 1 ? 38 : 41) + (low?.[1] ?? 0))
@@ -504,20 +509,23 @@ const letterZ = (x: number, y: number, isBig: boolean, first: number, last: numb
 
 // ---- The helpers ----
 
-/** What a helper's little screen shows: a terminal, a page or some code, 14 by 11. */
+/** What a helper's little screen shows: a terminal, a page or some code, 14 by 11. Drawn coarsely there is only room for two lines and an edge around them. */
 const littleScreen = (x: number, y: number, kind: number, t: number): void => {
-  r(x, y, 14, 11, kind === 0 ? BLACK : kind === 1 ? PAPER : '#26343c')
+  const isCoarse = paint.isCoarse
+  const [rows, inset] = isCoarse ? [2, 1] : [4, 0]
+  r(x + inset, y, 14 - 2 * inset, 11, kind === 0 ? BLACK : kind === 1 ? PAPER : '#26343c')
   const last = Math.floor(t / 14)
 
-  times(4, j => {
+  times(rows, j => {
     const i = last + j
     const isPrompt = kind === 0 && i % 3 === 0
     const indent = isPrompt ? 2 : kind === 2 ? pick([0, 2, 2, 4, 2], i) : 0
-    const whole = Math.min(12 - indent, pick([9, 6, 11, 4, 8, 10, 5], i))
-    const typed = j === 3 ? Math.min(whole, (t % 14) * 1.1) : whole
+    const whole = Math.min(12 - 2 * inset - indent, pick([9, 6, 11, 4, 8, 10, 5], i))
+    const typed = j === rows - 1 ? Math.min(whole, (t % 14) * 1.1) : whole
     const color = kind === 0 ? TERM_GREEN : kind === 1 ? (i % 4 === 0 ? CLAY : LINE) : pick([BLUE, PALE, GOLD, MINT, PALE], i)
     if (isPrompt) r(x + 1, y + 1 + j * 2.5, 1, 1, GOLD)
-    r(x + 1 + indent, y + 1 + j * 2.5, typed, 1, color)
+    if (isCoarse) r(x + 2 + indent, y + 3 + j * 4, typed, 2, color)
+    else r(x + 1 + indent, y + 1 + j * 2.5, typed, 1, color)
   })
 }
 /** One helper, half his size and in a hat of its own, right up against a little laptop. */
@@ -557,10 +565,9 @@ const helperAt = (left: number, helper: Helper): void => {
   r(12, top + (isDone || holds ? 2 : 4), 2, 2, CLAY)
   r(1, top, 12, 46 - top, CLAY)
   if (!isDone) r(13, isDown ? 43 : holds ? holdsAt(reads) : 41, 2, 2, HAND)
-  r(5, top - 4, 4, 2, hat)
-  r(3, top - 2, 8, 2, hat)
+  hatOn(1, top, hat)
   if (clicked.mini?.(id) === true) return
-  ;[4, 11].forEach(q => {
+  ;[4, 4 + miniGap()].forEach(q => {
     if (isDone) {
       r(q - 1, top + 3, 1, 1, INK)
       r(q, top + 2, 1, 1, INK)
