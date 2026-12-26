@@ -92,12 +92,12 @@ test('a press on him gets a smile, with or without the fraction of a cell, and o
   }
 })
 
-test('he can be made of dots instead', { options: { style: 'dots' } }, async ($, on) => {
+for (const [style, isOne] of [['dots', (one: string) => DOTS.includes(one)], ['quarters', (one: string) => ' ▀▄▌▐▚▞▘▝▖▗▛▜▙▟█'.includes(one)]] as const) test(`he can be made of ${style} instead`, { options: { style } }, async ($, on) => {
   engine(on)
   const ui = await $.ui.mount(beside())
   await ui.advance(100)
   const line = await lineOf(ui)
-  expect([...line].every(one => DOTS.includes(one))).toBe(true)
+  expect([...line].every(isOne)).toBe(true)
   expect(line.trim().length > 0).toBe(true)
   await ui.unmount()
 })

@@ -183,14 +183,12 @@ export type LeftOn = { t: number; drop: number; over?: number | undefined; how: 
 export const leftOn = ({ t, drop, over, how }: LeftOn): void => {
   const { drop: his, isCoarse } = paint
   paint.drop = drop
-  // Drawn coarsely its edge and its lines have to be twice as thick, so there are fewer of them.
-  if (isCoarse) r(62, 22, 22, 18, GRAY)
-  else r(63, 23, 21, 17, GRAY)
-  if (isCoarse) r(64, 24, 18, 14, BLACK)
-  else r(64, 24, 19, 15, BLACK)
+  r(63, 23, 21, 17, GRAY)
+  r(64, 24, 19, isCoarse ? 14 : 15, BLACK)
   r(71, 40, 5, 5, GRAY)
   r(67, 45, 13, 3, PALE)
   if (over === undefined && isCoarse) {
+    // Lines twice as thick, so there are fewer of them.
     r(66, 26, 2, 2, TERM_GREEN)
     r(70, 26, 8, 2, PAPER)
     const last = Math.floor(t / 13)

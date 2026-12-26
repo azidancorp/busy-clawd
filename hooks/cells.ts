@@ -5,7 +5,8 @@ import type { Part } from './pixels'
 
 /**
  * What he is made of. `blocks` are two dots across and four down to a character, and look the most like him. `dots` are
- * the same in braille, with the terminal showing in between. `quarters` are only two by two, but every font has them.
+ * the same in braille, with the terminal showing in between. `quarters` are only two by two, but they are much older, so
+ * nearly every font has them.
  */
 export const STYLES = ['blocks', 'dots', 'quarters'] as const
 export type Style = (typeof STYLES)[number]
@@ -39,7 +40,7 @@ export const BLOCKS: readonly string[] = ALL.map(mask => String.fromCodePoint(OL
 const BRAILLE = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80] as const
 export const DOTS: readonly string[] = ALL.map(mask => (mask === 0 ? ' ' : String.fromCodePoint(BRAILLE.reduce((sum, dot, i) => sum + ((mask >> i) & 1) * dot, 0x2800))))
 
-// ---- Their colours ----
+// ---- Their colors ----
 
 type Rgb = readonly [number, number, number]
 const known = new Map<string, Rgb>()
@@ -49,13 +50,12 @@ const rgb = (color: string): Rgb => {
 
   return now
 }
-const mixed = (one: string, other: string): string => `#${rgb(one).map((n, i) => Math.round((n + (rgb(other)[i] ?? 0)) / 2).toString(16).padStart(2, '0')).join('')}`
 const light = (color: string): number => {
   const [red, green, blue] = rgb(color)
 
   return 0.3 * red + 0.59 * green + 0.11 * blue
 }
-/** How different two colours look. A colour gone gray is missed more than one that got a little lighter or darker. */
+/** How different two colors look. A color gone gray is missed more than one that got a little lighter or darker. */
 const apart = (one: string, other: string): number => {
   const [a, b] = [rgb(one), rgb(other)]
   const lighter = light(one) - light(other)
@@ -65,7 +65,7 @@ const apart = (one: string, other: string): number => {
 /** As dark as his eyes, or the screen of a terminal. */
 const isDark = (color: string): boolean => light(color) < 60
 
-/** The colour that stands in best for all of these, and how far off it is. */
+/** The color that stands in best for all of these, and how far off it is. */
 const nearest = (colors: readonly string[]): string | undefined => {
   const off = (color: string): number => colors.reduce((sum, one) => sum + apart(one, color), 0)
 
@@ -88,13 +88,13 @@ const nearestTwo = (colors: readonly string[]): readonly [string, string] | unde
   return colors.filter(one => apart(one, a) <= apart(one, b)).length * 2 >= colors.length ? [a, b] : [b, a]
 }
 
-/** Some neighbouring characters of the same colours. Without a background, what he stands in front of shows through. */
+/** Some neighbouring characters of the same colors. Without a background, what he stands in front of shows through. */
 export type Run = { text: string; color?: string; backgroundColor?: string }
 type Dot = string | undefined
 
 const maskOf = (dots: readonly Dot[], isIn: (color: string) => boolean): number => dots.reduce((sum, dot, i) => sum + (dot !== undefined && isIn(dot) ? 1 << i : 0), 0)
 
-/** How far off a colour may be and still pass for the other, such as his hands for the rest of him. */
+/** How far off a color may be and still pass for the other, such as his hands for the rest of him. */
 const CLOSE = 5000
 /** The dots that hang together, in separate masks, the largest one last. */
 const groupsOf = (mask: number): number[] => {
@@ -113,9 +113,9 @@ const groupsOf = (mask: number): number[] => {
   return groups.sort((a, b) => size(a) - size(b))
 }
 /**
- * A character that something shows through, which leaves it one colour. What touches takes that on. Where he is part of it
+ * A character that something shows through, which leaves it one color. What touches takes that on. Where he is part of it
  * whatever is on top gives its own, such as a leaf on his head: there is plenty of him to see. Anything small that floats by
- * is better left out than in the wrong colour.
+ * is better left out than in the wrong color.
  */
 const openBlock = (dots: readonly Dot[]): Run => {
   // An eye at the edge of a small face would be gone, or a dot of his thought, so they are left open.
@@ -136,7 +136,7 @@ const openBlock = (dots: readonly Dot[]): Run => {
 
   return { text: BLOCKS[mask] ?? ' ', color }
 }
-/** One character, which has two colours at most. */
+/** One character, which has two colors at most. */
 const blockOf = (dots: readonly Dot[]): Run => {
   if (dots.includes(undefined)) return openBlock(dots)
   const filled = dots as string[]
@@ -147,7 +147,7 @@ const blockOf = (dots: readonly Dot[]): Run => {
 
   return { text: BLOCKS[maskOf(dots, one => apart(one, color) < apart(one, back))] ?? ' ', color, backgroundColor: back }
 }
-/** One character of dots, all in one colour. Whatever is darker than the rest is a gap between them. */
+/** One character of dots, all in one color. Whatever is darker than the rest is a gap between them. */
 const dotOf = (dots: readonly Dot[]): Run => {
   const lit = dots.filter(dot => dot !== undefined && !isDark(dot)) as string[]
   const color = nearest(lit)
@@ -170,18 +170,22 @@ const characterOf = (dots: readonly Dot[], style: Style): Run => {
 
 // ---- The picture ----
 
-/** A dot of his eyes in his face, whichever is which. */
-const isEye = (one: string, other: string): boolean => (one === INK && other === CLAY) || (one === CLAY && other === INK)
+/** Which row of `quarters` some writing is in: the same as the bar behind it, which is a pixel taller on either side. */
+const rowOf = ([, y, , h]: Part): number => Math.round((y + Math.ceil(h / 2) - 2) / 4)
 /**
- * Two dots as one, the second under the first, with what is above and below the two. Lines of writing, which would fill
- * their page, are mixed into it instead. His eyes stay sharp, and as tall as they are wherever they start.
+ * Lines of writing are as far apart as `quarters` are high, so they would fill the whole page. Every other one is left out
+ * there, and the rest get a row each. These are all that have another right above or below them, and whether they stay.
  */
-const folded = (above: Dot, top: Dot, bottom: Dot, below: Dot): Dot => {
-  if (top === undefined || bottom === undefined || top === bottom) return top ?? bottom
-  if (isEye(top, bottom)) return bottom === INK && below === INK ? CLAY : INK
+const writingIn = (parts: readonly Part[]): Map<Part, boolean> => {
+  // A cursor is a little higher than its line.
+  const thin = parts.filter(([, , w, h]) => h === 2 || (h === 3 && w === 2))
+  const far = ([x, y, w, h]: Part, [left, top, wide, high]: Part): number => (x < left + wide + 8 && left < x + w + 8 ? Math.abs(y + h / 2 - top - high / 2) : 0)
+  const hasOther = (one: Part, from: number, to: number): boolean => thin.some(other => far(one, other) > from && far(one, other) < to)
 
-  return top === below || bottom === above ? mixed(top, bottom) : top
+  return new Map(thin.filter(one => hasOther(one, 3, 5) && !hasOther(one, 1, 3)).map(one => [one, rowOf(one) % 2 === 0]))
 }
+/** A shut eye is much thinner than `quarters` are high. As dark as an open one it would look wide awake. */
+const LID = '#7c4b3a'
 
 /**
  * How far to the right everything is drawn, in his pixels: up against that side, so that he fills the same characters
@@ -193,19 +197,31 @@ export const marginFor = (room: number): number => columnsFor(room) * ACROSS - W
 export const cells = (parts: readonly Part[], room: number, style: Style): Run[][] => {
   const columns = columnsFor(room)
   const width = columns * 2
-  const height = ROWS * 4
+  /** How many dots a character is deep, and how many of his pixels each of them is. */
+  const deep = style === 'quarters' ? 2 : 4
+  const tall = DOWN / deep
+  const height = ROWS * deep
   const dots: Dot[] = Array.from({ length: width * height })
+  const writing = style === 'quarters' ? writingIn(parts) : undefined
 
   /** From which dot to which. Whatever is a pixel of his or more is never lost, such as an eye that is shut. */
-  const span = (from: number, long: number, most: number): readonly [number, number] => {
-    const start = Math.round(from / 2)
+  const span = (from: number, long: number, per: number, most: number): readonly [number, number] => {
+    const start = Math.round(from / per)
 
-    return [Math.max(0, start), Math.min(most, Math.max(Math.round((from + long) / 2), long >= 1 ? start + 1 : start))]
+    return [Math.max(0, start), Math.min(most, Math.max(Math.round((from + long) / per), long >= 1 ? start + 1 : start))]
   }
   const isOpenEye = (part?: Part): boolean => part?.[4] === INK && part[2] === 2 && part[3] === 4
+  const fill = (color: string, left: number, top: number, right: number, bottom: number): void => {
+    for (let j = top; j < bottom; j++) if (left < right) dots.fill(color, j * width + left, j * width + right)
+  }
+  /** Whether one is a frame around the other, with some of it to see on every side. */
+  const isAround = ([fx, fy, fw, fh]: Part, [x, y, w, h]: Part): boolean => w >= 12 && h >= 10 && x > fx && x + w < fx + fw && y > fy && y + h < fy + fh
   parts.forEach((part, i) => {
     const [x, y, w, h, color] = part
-    let [left, right] = span(x + marginFor(room), w, width)
+    const isKept = writing?.get(part)
+    if (isKept === false) return
+    let [left, right] = span(x + marginFor(room), w, ACROSS / 2, width)
+    let [top, bottom] = isKept === true ? [rowOf(part), rowOf(part) + 1] : span(y, h, tall, height)
     if (isOpenEye(part)) {
       // Halfway between two dots each eye goes toward the other, or one of them would end up on the edge of his face.
       const isSecond = isOpenEye(parts[i - 1]) && parts[i - 1]?.[1] === y
@@ -213,20 +229,21 @@ export const cells = (parts: readonly Part[], room: number, style: Style): Run[]
       // Among dots a gap of one is easily missed, so there they are twice as wide.
       if (style === 'dots') [left, right] = isSecond ? [left - 1, right] : [left, right + 1]
     }
-    const [top, bottom] = span(y, h, height)
-    for (let j = top; j < bottom; j++) if (left < right) dots.fill(color, j * width + left, j * width + right)
+    // A frame that would end up behind its screen comes out a dot on that side, and where there is no more room the screen
+    // gives way.
+    const frame = parts[i - 1]
+    if (frame !== undefined && isAround(frame, part)) {
+      fill(frame[4], Math.max(0, left - 1), Math.max(0, top - 1), Math.min(width, right + 1), Math.min(height, bottom + 1))
+      ;[left, top, right, bottom] = [Math.max(1, left), Math.max(1, top), Math.min(width - 1, right), Math.min(height - 1, bottom)]
+    }
+    const ink = style === 'quarters' && color === INK && h === 1 ? LID : color
+    fill(ink, left, top, right, bottom)
   })
-  const at = (x: number, y: number): Dot => dots[y * width + x]
-  const inQuarters = (x: number, y: number): Dot => {
-    const top = y - (y % 2)
-
-    return folded(at(x, top - 1), at(x, top), at(x, top + 1), at(x, top + 2))
-  }
 
   return Array.from({ length: ROWS }, (_, row) => {
     const runs: Run[] = []
     for (let column = 0; column < columns; column++) {
-      const mine = Array.from({ length: 8 }, (_, i) => (style === 'quarters' ? inQuarters : at)(column * 2 + (i & 1), row * 4 + (i >> 1)))
+      const mine = Array.from({ length: 8 }, (_, i) => dots[(row * deep + Math.floor(((i >> 1) * deep) / 4)) * width + column * 2 + (i & 1)])
       const one = characterOf(mine, style)
       const last = runs.at(-1)
       if (last !== undefined && last.color === one.color && last.backgroundColor === one.backgroundColor) last.text += one.text

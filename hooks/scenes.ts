@@ -37,6 +37,8 @@ const words = (x: number, y: number, room: number, lengths: readonly number[], f
 }
 /** The `>` a command is typed after. */
 const prompt = (x: number, y: number): void => {
+  // Drawn coarsely its three pixels would run into the lines above and below.
+  if (paint.isCoarse) return r(x, y, 2, 2, TERM_GREEN)
   r(x, y - 1, 1, 1, TERM_GREEN)
   r(x + 1, y, 1, 1, TERM_GREEN)
   r(x, y + 1, 1, 1, TERM_GREEN)
