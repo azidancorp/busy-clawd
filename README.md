@@ -1,22 +1,30 @@
 # busy-clawd
 
-A small Clawd who stands on the message box in the Claude desktop app and acts out what Claude is doing. Your colours, fonts and panels stay exactly as they are.
+A small Clawd who stands on the message box, **in your terminal** and in the Claude desktop app, and acts out what Claude is doing. Your colours, fonts and panels stay exactly as they are.
+
+![In a terminal, Clawd thinks, edits code, runs a command, sends a mini a paper plane, writes a reply and celebrates](docs/terminal.gif)
+
+<sub>In the terminal, made of nothing but text. Played in Ghostty with the plugin's own drawing code.</sub>
+
+> This is a fork of [samyin999/busy-clawd](https://github.com/samyin999/busy-clawd), who made him and everything he does. The original is for the desktop app. This one adds the terminal, and in the app he is the same as ever.
 
 ![Clawd thinks, edits code, writes a reply, works beside three helpers, sends one a paper plane and celebrates](docs/response.gif)
 
-<sub>His real size next to the message box. The pictures further down are enlarged.</sub>
+<sub>In the desktop app, at his real size. The pictures further down are of the app too, enlarged.</sub>
 
 > Fan-made. Not made, endorsed or supported by Anthropic. Clawd and the Claude logo belong to Anthropic.
 
 ## Install
 
-**In the desktop app:** click **+** next to the message box, then **Plugins**, then **Add marketplace**. Enter `samyin999/busy-clawd`, then choose **Add plugin**.
-
 **From a command line:**
 
 ```
-claude plugin install busy-clawd --marketplace samyin999/busy-clawd
+claude plugin install busy-clawd --marketplace azidancorp/busy-clawd
 ```
+
+**In the desktop app:** click **+** next to the message box, then **Plugins**, then **Add marketplace**. Enter `azidancorp/busy-clawd`, then choose **Add plugin**.
+
+If you have the original, remove it first: `claude plugin uninstall busy-clawd`, then `claude plugin marketplace remove busy-clawd`.
 
 **To update him**, run these two, then restart Claude:
 
@@ -26,6 +34,26 @@ claude plugin update busy-clawd
 ```
 
 **To remove him:** `claude plugin uninstall busy-clawd`
+
+## In the terminal
+
+He needs Claude Code's fullscreen layout, because the classic one has no place for him. If you don't see him, type `/tui fullscreen`.
+
+There are three ways to draw him. To change it, type `/config` and look for **Look in the terminal**.
+
+![Clawd thinking, running a command, editing code and out of usage, in blocks, in dots and in quarters](docs/styles.png)
+
+| | |
+|---|---|
+| `blocks` | The usual one, and the most like him. It uses characters from Unicode 16, which Ghostty draws by itself. Elsewhere it depends on your terminal and its font |
+| `dots` | Braille, so your terminal shows through |
+| `quarters` | Coarser, for when `blocks` come out as boxes or question marks |
+
+He is half his size there, so some things are different:
+
+- **One mini** stands beside him, since the terminal has no room for more. The others have a bar on his screen while he waits for them.
+- **The finest details** are left out, such as the spark on the back of his laptop.
+- **He is out of the way:** what he doesn't cover shows through, and he hides while Claude asks you something.
 
 ## While Claude works
 
@@ -91,12 +119,12 @@ Each response gets one of five computers at random, and he keeps it until the wo
 
 ## Good to know
 
-- **Desktop app only:** he appears in local sessions in the Code tab, not in the terminal or on mobile.
-- **He hides while Claude asks you something**, because the app hides that spot.
+- **Where he appears:** in the terminal's fullscreen layout, and in local sessions in the desktop app's Code tab. Not in VS Code or on mobile.
+- **He hides while Claude asks you something**, because that spot is hidden then.
 - **He keeps up:** he finishes the movement he is in before the next thing, within about half a second.
 - **Narrow windows** show fewer minis, and **reduced motion** keeps him still.
 - He needs Claude Code 2.1.334 or newer. On an older one he just doesn't appear.
-- Made and tested on Windows 11 with Claude Code 2.1.358. He is sharpest at 150% display scaling.
+- The app's version was made and tested on Windows 11, and the terminal's on Linux in Ghostty 1.2.3, both with Claude Code 2.1.358. In the app he is sharpest at 150% display scaling.
 
 <details>
 <summary><b>The small print</b></summary>
@@ -152,6 +180,7 @@ claude plugin test .
 | `hooks/post.ts` | when a message is played, and what cuts it short |
 | `hooks/idles.ts` | the 24 idles |
 | `hooks/pixels.ts` | colours, sizes and drawing |
+| `hooks/cells.ts` | turns a drawing into characters, for the terminal |
 | `hooks/clicks.ts` | how he and the minis answer a click |
 | `hooks/clawd.tsx` | draws each frame and hears clicks |
 
@@ -159,4 +188,4 @@ claude plugin test .
 
 ## Licence
 
-The code is [MIT](LICENSE). That doesn't cover the Clawd character or the Claude logo, which are Anthropic's.
+The code is [MIT](LICENSE), by [samyin999](https://github.com/samyin999), with the terminal added by [azidancorp](https://github.com/azidancorp). That doesn't cover the Clawd character or the Claude logo, which are Anthropic's.
