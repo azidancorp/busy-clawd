@@ -7,5 +7,14 @@
   "repository": "https://github.com/samyin999/busy-clawd",
   "license": "MIT",
   "keywords": ["clawd", "mascot", "desktop", "mod", "pixel-art"],
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "style": {
+      "type": "string",
+      "title": "Look in the terminal",
+      "description": "What he is made of in the terminal. Blocks look the most like him, and dots let the terminal show through. Use quarters if blocks come out as boxes or question marks: every font has those.",
+      "options": ["blocks", "dots", "quarters"],
+      "default": "blocks"
+    }
+  }
 }

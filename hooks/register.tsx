@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Act, Cut, Doing, Mail, OwnWork, ScreenAct, Shell, Stage } from '../types'
 import { actForTool, FOLLOWED, TO_SESSION } from './acts'
-import { ACROSS, columnsFor, ROWS } from './cells'
+import { ACROSS, columnsFor, ROWS, styleFor } from './cells'
 import { PAUSE_FOR } from './motion'
 import { COMPUTERS, HEIGHT, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 
@@ -332,7 +332,9 @@ async function stepOut($: EngineInterface): Promise<void> {
 }
 
 // No theme is set, so every color, panel and font stays the app's own.
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  const style = styleFor(options.style)
+
   on('session.start', async ($, e, next) => {
     // After a reload he picks up where he was, but counts his helpers afresh.
     const last = await read($, crew)
@@ -586,7 +588,7 @@ export const register: Register = on => {
     return (
       <Box width={0} height={0}>
         <Box position="absolute" anchor="above" right={FROM_RIGHT} bottom={0} width={columns} height={rows}>
-          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room, ...(isTerminal && { style: 'blocks' }) }} />
+          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room, ...(isTerminal && { style }) }} />
         </Box>
       </Box>
     )

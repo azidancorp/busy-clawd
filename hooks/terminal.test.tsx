@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 
-import { BLOCKS, columnsFor, ROWS } from './cells'
+import { BLOCKS, columnsFor, DOTS, ROWS } from './cells'
 import { CLAY, INK } from './pixels'
 
 // The whole of him in a terminal: where he stands, what he is made of, and what he hears.
@@ -92,7 +92,17 @@ test('a press on him gets a smile, with or without the fraction of a cell, and o
   }
 })
 
-test('the app draws him as it always has', async ($, on) => {
+test('he can be made of dots instead', { options: { style: 'dots' } }, async ($, on) => {
+  engine(on)
+  const ui = await $.ui.mount(beside())
+  await ui.advance(100)
+  const line = await lineOf(ui)
+  expect([...line].every(one => DOTS.includes(one))).toBe(true)
+  expect(line.trim().length > 0).toBe(true)
+  await ui.unmount()
+})
+
+test('the app draws him as it always has, whatever he is made of in a terminal', { options: { style: 'dots' } }, async ($, on) => {
   engine(on)
   const ui = await $.ui.mount({ ...beside({ floatColumns: 150, floatRows: 14 }), surface: 'desktop' })
   await ui.advance(100)
