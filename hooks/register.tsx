@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Act, Cut, Doing, Mail, OwnWork, ScreenAct, Shell, Stage } from '../types'
 import { actForTool, FOLLOWED, TO_SESSION } from './acts'
+import { ACROSS, columnsFor, ROWS } from './cells'
 import { PAUSE_FOR } from './motion'
 import { COMPUTERS, HEIGHT, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW, WIDTH } from './scenes'
 
@@ -19,6 +20,15 @@ const roomFor = (floatColumns: number, gutter: number): number => {
   const free = messageBox - WORDS - WIDTH / PER_COLUMN - 2
 
   return Math.max(0, Math.min(MOST_HELPERS, Math.floor(free / (HELPER_WIDTH / PER_COLUMN))))
+}
+
+/** How far he stands from the right end of the message box, in columns. */
+const FROM_RIGHT = 3
+/** The same in a terminal, which keeps no words there, but lets nothing come far in from the right. Without room for him it is `undefined`. */
+const roomInTerminal = (floatColumns: number, floatRows: number): number | undefined => {
+  const free = floatColumns - FROM_RIGHT - columnsFor(0)
+
+  return free < 0 || floatRows < ROWS ? undefined : Math.min(MOST_HELPERS, Math.floor(free / (HELPER_WIDTH / ACROSS)))
 }
 
 /** What the main conversation is doing; `team` only while it waits on its agents with nothing of its own to do. */
@@ -560,23 +570,23 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    // The terminal draws whole cells only, too coarse for him.
-    if (e.surface !== 'desktop') {
-      return next(e)
-    }
+    if (e.surface !== 'desktop' && e.surface !== 'terminal') return next(e)
 
     const now = await read($, stage)
     if (now.isOff) return next(e)
     const { Box, Client } = $.ui.resolve(e)
-    const room = roomFor(e.props.floatColumns, e.props.maxColumns)
-    const columns = (WIDTH + room * HELPER_WIDTH) / PER_COLUMN
-    const rows = HEIGHT / PER_ROW
+    const isTerminal = e.surface === 'terminal'
+    const { floatColumns, floatRows, maxColumns } = e.props
+    const room = isTerminal ? roomInTerminal(floatColumns, floatRows) : roomFor(floatColumns, maxColumns)
+    if (room === undefined) return next(e)
+    const columns = isTerminal ? columnsFor(room) : (WIDTH + room * HELPER_WIDTH) / PER_COLUMN
+    const rows = isTerminal ? ROWS : HEIGHT / PER_ROW
 
     // He stands on the message box's top edge, near its right end, at every window size.
     return (
       <Box width={0} height={0}>
-        <Box position="absolute" anchor="above" right={3} bottom={0} width={columns} height={rows}>
-          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room }} />
+        <Box position="absolute" anchor="above" right={FROM_RIGHT} bottom={0} width={columns} height={rows}>
+          <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...(await read($, crew)), room, ...(isTerminal && { style: 'blocks' }) }} />
         </Box>
       </Box>
     )
